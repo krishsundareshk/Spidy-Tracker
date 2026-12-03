@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="tasm">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SPIDER-LOG // AMAZING HUD</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Ambient NYC skyline & subtle spider-web backdrop -->
+  <div class="ambient-glow" aria-hidden="true"></div>
+  <svg class="web-corner web-tl" viewBox="0 0 240 240" aria-hidden="true">
+    <g stroke="currentColor" stroke-width="1.2" fill="none">
+      <line x1="0" y1="0" x2="240" y2="0"/><line x1="0" y1="0" x2="225" y2="82"/>
+      <line x1="0" y1="0" x2="170" y2="170"/><line x1="0" y1="0" x2="82" y2="225"/>
+      <line x1="0" y1="0" x2="0" y2="240"/>
+      <path d="M50 0 Q42 25 35 35 Q25 42 0 50"/>
+      <path d="M105 0 Q90 52 75 75 Q52 90 0 105"/>
+      <path d="M165 0 Q142 86 116 116 Q86 142 0 165"/>
+      <path d="M225 0 Q195 118 160 160 Q118 195 0 225"/>
+    </g>
+  </svg>
+  <svg class="web-corner web-br" viewBox="0 0 240 240" aria-hidden="true">
+    <g stroke="currentColor" stroke-width="1.2" fill="none">
+      <line x1="0" y1="0" x2="240" y2="0"/><line x1="0" y1="0" x2="225" y2="82"/>
+      <line x1="0" y1="0" x2="170" y2="170"/><line x1="0" y1="0" x2="82" y2="225"/>
+      <line x1="0" y1="0" x2="0" y2="240"/>
+      <path d="M50 0 Q42 25 35 35 Q25 42 0 50"/>
+      <path d="M105 0 Q90 52 75 75 Q52 90 0 105"/>
+      <path d="M165 0 Q142 86 116 116 Q86 142 0 165"/>
+      <path d="M225 0 Q195 118 160 160 Q118 195 0 225"/>
+    </g>
+  </svg>
+  <!-- Subtle NYC Manhattan / Oscorp skyline silhouette -->
+  <svg class="nyc-skyline" viewBox="0 0 1440 160" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="currentColor" d="M0,160 L0,115 L36,115 L36,88 L72,88 L72,122 L105,122 L105,70 L132,70 L132,48 L144,48 L144,70 L168,70 L168,108 L215,108 L215,62 L245,62 L245,104 L290,104 L290,82 L332,82 L332,120 L370,120 L370,40 L392,26 L414,40 L414,120 L452,120 L452,92 L505,92 L505,112 L548,112 L548,54 L592,54 L592,102 L640,102 L640,76 L678,76 L678,118 L720,118 L720,34 L735,10 L750,34 L750,118 L800,118 L800,86 L845,86 L845,112 L890,112 L890,60 L936,60 L936,96 L985,96 L985,46 L1018,46 L1018,114 L1065,114 L1065,72 L1110,72 L1110,120 L1155,120 L1155,58 L1196,58 L1196,95 L1245,95 L1245,68 L1288,68 L1288,110 L1335,110 L1335,80 L1385,80 L1385,116 L1440,116 L1440,160 Z"/>
+  </svg>
+
+  <header class="hud-header">
+    <div class="brand">
+      <img src="/spider-icon.svg" alt="Spider-Log" class="brand-icon" />
+      <div>
+        <div class="brand-title">SPIDER-LOG <span class="hud-tag" id="themeBadge">AMAZING NIGHT</span></div>
+        <div class="brand-sub" id="saveStatus">Synced locally</div>
+      </div>
+    </div>
+
+    <div class="date-nav" role="group" aria-label="Date navigation">
+      <button id="prevDayBtn" class="icon-btn" title="Previous day" aria-label="Previous day">&#9664;</button>
+      <input type="date" id="datePicker" aria-label="Select date" />
+      <button id="nextDayBtn" class="icon-btn" title="Next day" aria-label="Next day">&#9654;</button>
+      <button id="todayBtn" class="pill-btn">TODAY</button>
+      <span class="streak-badge" id="streakBadge" title="Active logging streak">&#9889; 0d streak</span>
+    </div>
+
+    <div class="header-actions">
+      <button id="themeToggleBtn" class="theme-btn" title="Switch between Amazing Night & Brand New Day">
+        <span id="themeToggleIcon">&#9789;</span>
+        <span id="themeToggleLabel">BRAND NEW DAY</span>
+      </button>
+      <button id="sendLlmHeaderBtn" class="spider-cta" title="Send today's full log to LLM to update your behavioral study">
+        <span class="cta-dot"></span>
+        <span>SEND TO LLM</span>
+      </button>
+      <button id="settingsBtn" class="icon-btn" title="LLM Settings" aria-label="LLM Settings">&#9881;</button>
+    </div>
+  </header>
+
+  <nav class="hud-tabs" role="tablist">
+    <button class="tab-btn active" data-tab="patrol" role="tab" aria-selected="true">Daily Patrol</button>
+    <button class="tab-btn" data-tab="profile" role="tab" aria-selected="false">Behavioral Study</button>
+    <button class="tab-btn" data-tab="stats" role="tab" aria-selected="false">Vitals &amp; Grid</button>
+  </nav>
+
+  <main class="hud-main">
+    <!-- TAB 1: DAILY PATROL -->
+    <section id="tab-patrol" class="tab-panel active">
+      <!-- Hero Briefing Strip -->
+      <div class="hero-strip comic-card">
+        <div class="readiness-wrap" title="Daily Readiness Score (Sleep + Core Rituals + Missions)">
+          <svg class="readiness-ring" viewBox="0 0 88 88">
+            <circle class="ring-bg" cx="44" cy="44" r="36" />
+            <circle class="ring-fg" id="readinessArc" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="226.2" />
+          </svg>
+          <div class="readiness-center">
+            <span id="readinessScore">0</span>
+            <small>SENSE</small>
+          </div>
+        </div>
+
+        <div class="hero-focus">
+          <label class="hero-label" for="topPriorityInput">
+            <span class="accent-red">//</span> TODAY'S MAIN OBJECTIVE
+          </label>
+          <input
+            type="text"
+            id="topPriorityInput"
+            class="hero-input"
+            maxlength="180"
+            placeholder="What is the ONE mission that makes today a win?"
+          />
+        </div>
+
+        <div class="hero-mood">
+          <span class="hero-label"><span class="accent-cyan">//</span> SUIT STATUS / MOOD</span>
+          <div class="mood-pills" id="moodPills" role="radiogroup" aria-label="Daily mood">
+            <button type="button" class="m-pill" data-mood="Fired Up">Fired Up</button>
+            <button type="button" class="m-pill" data-mood="Locked In">Locked In</button>
+            <button type="button" class="m-pill" data-mood="Steady">Steady</button>
+            <button type="button" class="m-pill" data-mood="Stretched">Stretched</button>
+            <button type="button" class="m-pill" data-mood="Drained">Drained</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="patrol-grid">
+        <!-- Left column: Sleep + Core Rituals + Tasks -->
+        <div class="col-stack">
+          <article class="comic-card">
+            <div class="card-head">
+              <h2><span class="accent-red">//</span> SLEEP &amp; VITALS</h2>
+              <span class="hud-chip" id="sleepHoursBadge">-- hrs</span>
+            </div>
+            <div class="sleep-grid">
+              <label class="field">
+                <span>Bedtime</span>
+                <input type="time" id="bedtimeInput" />
+              </label>
+              <label class="field">
+                <span>Wake Time</span>
+                <input type="time" id="waketimeInput" />
+              </label>
+              <label class="field">
+                <span>Total Hours</span>
+                <input type="number" id="sleepHoursInput" min="0" max="24" step="0.25" placeholder="7.5" />
+              </label>
+            </div>
+            <div class="quality-row">
+              <span class="field-label">Spider-Sense / Recovery Quality</span>
+              <div class="quality-pills" id="qualityPills" role="radiogroup" aria-label="Sleep quality">
+                <button type="button" class="q-pill" data-q="1">1 Drained</button>
+                <button type="button" class="q-pill" data-q="2">2 Foggy</button>
+                <button type="button" class="q-pill" data-q="3">3 Steady</button>
+                <button type="button" class="q-pill" data-q="4">4 Sharp</button>
+                <button type="button" class="q-pill" data-q="5">5 Peak</button>
+              </div>
+            </div>
+          </article>
+
+          <!-- Recurring Core Habits -->
+          <article class="comic-card">
+            <div class="card-head">
+              <h2><span class="accent-gold">//</span> CORE RITUALS (DAILY HABITS)</h2>
+              <span class="hud-chip gold" id="habitCounter">0 / 0</span>
+            </div>
+            <div class="habits-grid" id="habitsGrid"></div>
+            <form id="addHabitForm" class="add-habit-row">
+              <input type="text" id="newHabitInput" placeholder="Add a recurring daily habit..." maxlength="80" autocomplete="off" />
+              <select id="newHabitCategory" aria-label="Habit category"></select>
+              <button type="submit" class="pill-btn">+ RITUAL</button>
+            </form>
+          </article>
+
+          <!-- Tasks -->
+          <article class="comic-card tasks-card">
+            <div class="card-head">
+              <h2><span class="accent-red">//</span> DAILY MISSIONS</h2>
+              <div class="head-btns">
+                <button type="button" id="carryOverBtn" class="pill-btn" title="Copy unfinished missions from yesterday">&#8635; CARRY OVER</button>
+                <span class="hud-chip cyan" id="taskCounter">0 / 0 done</span>
+              </div>
+            </div>
+
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="taskProgressBar" style="width: 0%"></div>
+            </div>
+
+            <form id="addTaskForm" class="add-task-row">
+              <input type="text" id="newTaskInput" placeholder="Add a mission for today..." maxlength="300" autocomplete="off" />
+              <select id="newTaskCategory" aria-label="Task category"></select>
+              <button type="button" id="newTaskPriorityBtn" class="prio-toggle" data-prio="normal" title="Toggle High Priority">NORM</button>
+              <button type="submit" class="add-btn">+ ADD</button>
+            </form>
+
+            <div class="category-filters" id="categoryFilters"></div>
+            <ul class="task-list" id="taskList"></ul>
+          </article>
+        </div>
+
+        <!-- Right column: Journal + KAREN AI Debrief -->
+        <div class="col-stack">
+          <article class="comic-card">
+            <div class="card-head">
+              <h2><span class="accent-cyan">//</span> FIELD NOTES (JOURNAL)</h2>
+              <span class="hud-chip" id="journalCount">0 chars</span>
+            </div>
+            <textarea
+              id="journalInput"
+              rows="10"
+              placeholder="Explain how you did things today... What gave you momentum? What slowed you down or distracted you? How did your sleep & rituals shape your focus?"
+            ></textarea>
+          </article>
+
+          <article class="comic-card karen-card">
+            <div class="card-head">
+              <h2><span class="accent-cyan">//</span> KAREN AI — DAILY DEBRIEF</h2>
+              <span class="hud-chip" id="debriefTimestamp">Not analyzed yet</span>
+            </div>
+            <div id="debriefContent" class="md-body">
+              <p class="muted">Log your sleep, rituals, missions, and field notes—then press <strong>SEND TO LLM</strong>. Karen will analyze your day and update your long-term Behavioral Study.</p>
+            </div>
+            <div class="karen-footer">
+              <span class="provider-pill" id="providerIndicator">LLM: --</span>
+              <button id="sendLlmCardBtn" class="spider-cta">
+                <span class="cta-dot"></span>
+                <span>ANALYZE DAY &amp; UPDATE STUDY</span>
+              </button>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BEHAVIORAL STUDY -->
+    <section id="tab-profile" class="tab-panel">
+      <article class="comic-card profile-card">
+        <div class="card-head">
+          <h2><span class="accent-cyan">//</span> LIVING BEHAVIORAL STUDY</h2>
+          <div class="head-btns">
+            <button id="toggleEditProfileBtn" class="pill-btn">EDIT MARKDOWN</button>
+            <button id="saveProfileBtn" class="add-btn hidden">SAVE PROFILE</button>
+          </div>
+        </div>
+        <div id="profileRendered" class="md-body profile-md"></div>
+        <textarea id="profileEditor" class="hidden profile-editor" rows="24"></textarea>
+      </article>
+    </section>
+
+    <!-- TAB 3: VITALS & PATROL GRID -->
+    <section id="tab-stats" class="tab-panel">
+      <div class="stats-grid">
+        <article class="comic-card full-span">
+          <div class="card-head">
+            <h2><span class="accent-red">//</span> 28-DAY PATROL GRID (CLICK ANY DAY TO JUMP)</h2>
+            <div class="heatmap-legend">
+              <span>Quiet</span>
+              <i class="hm-dot lvl-0"></i>
+              <i class="hm-dot lvl-1"></i>
+              <i class="hm-dot lvl-2"></i>
+              <i class="hm-dot lvl-3"></i>
+              <i class="hm-dot lvl-4"></i>
+              <span>Peak</span>
+            </div>
+          </div>
+          <div id="patrolHeatmap" class="heatmap-grid"></div>
+        </article>
+
+        <article class="comic-card">
+          <div class="card-head">
+            <h2><span class="accent-red">//</span> SLEEP (LAST 7 DAYS)</h2>
+            <span class="hud-chip" id="avgSleepBadge">Avg --h</span>
+          </div>
+          <div id="sleepChart" class="bar-chart"></div>
+        </article>
+
+        <article class="comic-card">
+          <div class="card-head">
+            <h2><span class="accent-cyan">//</span> MISSIONS COMPLETED (7 DAYS)</h2>
+            <span class="hud-chip cyan" id="weekTasksBadge">0 / 0</span>
+          </div>
+          <div id="tasksChart" class="bar-chart"></div>
+        </article>
+
+        <article class="comic-card full-span">
+          <div class="card-head">
+            <h2><span class="accent-gold">//</span> CATEGORY BREAKDOWN (7 DAYS)</h2>
+          </div>
+          <div id="categoryStats" class="cat-stats-grid"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card comic-card">
+      <div class="card-head">
+        <h2 id="settingsTitle"><span class="accent-red">//</span> KAREN AI — LLM SETTINGS</h2>
+        <button id="closeSettingsBtn" class="icon-btn" aria-label="Close settings">&times;</button>
+      </div>
+      <form id="settingsForm" class="settings-form">
+        <label class="field">
+          <span>LLM Provider</span>
+          <select id="cfgProvider">
+            <option value="ollama">Ollama (Local &amp; Private)</option>
+            <option value="gemini">Google Gemini API</option>
+            <option value="openai">OpenAI / Compatible API</option>
+            <option value="anthropic">Anthropic Claude API</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Model Name</span>
+          <div class="model-row">
+            <input type="text" id="cfgModel" placeholder="e.g. llama3.2 or gemini-2.5-flash" />
+            <button type="button" id="detectOllamaBtn" class="pill-btn">DETECT LOCAL</button>
+          </div>
+          <select id="ollamaModelSelect" class="hidden"></select>
+        </label>
+
+        <label class="field" id="apiKeyField">
+          <span>API Key (stored locally with 0600 permissions)</span>
+          <input type="password" id="cfgApiKey" placeholder="Paste API key..." autocomplete="off" />
+        </label>
+
+        <label class="field" id="baseUrlField">
+          <span>Base URL (optional for cloud, default for Ollama)</span>
+          <input type="text" id="cfgBaseUrl" placeholder="http://127.0.0.1:11434" />
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" id="cancelSettingsBtn" class="pill-btn">CANCEL</button>
+          <button type="submit" class="spider-cta">SAVE CONFIG</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script>
+    window.__SESSION_TOKEN__ = "__SESSION_TOKEN__";
+  </script>
+  <script src="/app.js"></script>
+</body>
+</html>

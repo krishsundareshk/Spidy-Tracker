@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="65%">
+      <stop offset="0%" stop-color="#E62429"/>
+      <stop offset="70%" stop-color="#991115"/>
+      <stop offset="100%" stop-color="#1A070A"/>
+    </radialGradient>
+    <linearGradient id="lens" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#D7EEFF"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield / Mask base -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)" stroke="#0B0E14" stroke-width="5"/>
+  <!-- Subtle web lines -->
+  <g stroke="#0B0E14" stroke-width="2" stroke-opacity="0.45" fill="none">
+    <line x1="64" y1="6" x2="64" y2="122"/>
+    <line x1="6" y1="64" x2="122" y2="64"/>
+    <line x1="20" y1="20" x2="108" y2="108"/>
+    <line x1="108" y1="20" x2="20" y2="108"/>
+    <circle cx="64" cy="64" r="22"/>
+    <circle cx="64" cy="64" r="42"/>
+  </g>
+  <!-- Spider-Man expressive eyes -->
+  <path d="M18 52 C28 40, 48 44, 58 62 C52 78, 30 82, 18 68 Z" fill="#0B0E14"/>
+  <path d="M24 55 C32 46, 46 49, 53 62 C48 72, 33 75, 24 65 Z" fill="url(#lens)"/>
+  <path d="M110 52 C100 40, 80 44, 70 62 C76 78, 98 82, 110 68 Z" fill="#0B0E14"/>
+  <path d="M104 55 C96 46, 82 49, 75 62 C80 72, 95 75, 104 65 Z" fill="url(#lens)"/>
+  <!-- Small cyan HUD accent dot -->
+  <circle cx="64" cy="96" r="5" fill="#00D4FF"/>
+</svg>
