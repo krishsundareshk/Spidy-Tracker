@@ -589,7 +589,7 @@ def make_handler(data_dir: Path, session_token: str, llm_caller=call_llm):
 
             if path == "/":
                 html = (UI_DIR / "index.html").read_text(encoding="utf-8")
-                html = html.replace("__SESSION_TOKEN__", session_token)
+                html = html.replace("{{SESSION_TOKEN}}", session_token)
                 self._send(200, html.encode("utf-8"), "text/html; charset=utf-8")
                 return
             if path == "/style.css":

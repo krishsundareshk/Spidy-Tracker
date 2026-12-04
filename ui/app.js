@@ -8,7 +8,9 @@
     recent: null,
     habits: [],
     categories: ["Deep Work", "Health", "Learning", "Personal", "Admin", "Side Project"],
+    selectedCategory: "Deep Work",
     activeCategoryFilter: "All",
+    selectedProvider: "ollama",
     profile: "",
     config: { provider: "ollama", model: "llama3.2", api_key: "", base_url: "http://127.0.0.1:11434" },
     analyzing: false,
@@ -36,27 +38,6 @@
     if ([bh, bm, wh, wm].some(Number.isNaN)) return null;
     const diff = ((wh * 60 + wm) - (bh * 60 + bm) + 1440) % 1440;
     return Math.round((diff / 60) * 100) / 100;
-  }
-
-  function computeReadiness() {
-    if (!state.day) return 0;
-    let score = 0;
-    // Sleep: up to 35 pts (hours + quality)
-    const hrs = state.day.sleep.hours;
-    if (hrs != null) {
-      const hrsScore = Math.min(25, Math.round((Math.min(hrs, 8) / 8) * 25));
-      const qualScore = Math.round(((state.day.sleep.quality || 3) / 5) * 10);
-      score += hrsScore + qualScore;
-    }
-    // Core habits: up to 30 pts
-    const hTotal = state.habits.length;
-    const hDone = (state.day.habits_done || []).filter((id) => state.habits.some((h) => h.id === id)).length;
-    if (hTotal > 0) score += Math.round((hDone / hTotal) * 30);
-    // Daily missions: up to 35 pts
-    const tTotal = state.day.tasks.length;
-    const tDone = state.day.tasks.filter((t) => t.done).length;
-    if (tTotal > 0) score += Math.round((tDone / tTotal) * 35);
-    return Math.min(100, score);
   }
 
   function escapeHtml(str) {
@@ -114,20 +95,18 @@
     el.classList.toggle("error", isError);
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), isError ? 5500 : 3000);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), isError ? 5500 : 2800);
   }
 
   function applyTheme(theme) {
     const t = theme === "bnd" ? "bnd" : "tasm";
     document.documentElement.dataset.theme = t;
     localStorage.setItem("spider_log_theme", t);
-    $("themeBadge").textContent = t === "tasm" ? "AMAZING NIGHT" : "BRAND NEW DAY";
-    $("themeToggleIcon").textContent = t === "tasm" ? "\u2600" : "\u263D";
-    $("themeToggleLabel").textContent = t === "tasm" ? "BRAND NEW DAY" : "AMAZING NIGHT";
+    $("themeToggleLabel").textContent = t === "tasm" ? "Amazing" : "Brand New Day";
   }
 
   function switchTab(tabName) {
-    document.querySelectorAll(".tab-btn").forEach((b) => {
+    document.querySelectorAll(".seg-btn").forEach((b) => {
       const active = b.dataset.tab === tabName;
       b.classList.toggle("active", active);
       b.setAttribute("aria-selected", active ? "true" : "false");
@@ -161,6 +140,9 @@
     const mergedCats = new Set([...state.categories, ...(data.categories || [])]);
     for (const t of state.day.tasks) mergedCats.add(t.category);
     state.categories = [...mergedCats];
+    if (!state.categories.includes(state.selectedCategory)) {
+      state.selectedCategory = state.categories[0];
+    }
     state.activeCategoryFilter = "All";
     renderAll();
   }
@@ -176,11 +158,14 @@
     renderProviderBadge();
   }
 
-  function scheduleSave() {
+  function scheduleSave(immediate = false) {
     $("saveStatus").textContent = "Saving...";
-    renderReadiness();
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(flushSave, 450);
+    if (immediate) {
+      flushSave();
+    } else {
+      saveTimer = setTimeout(flushSave, 400);
+    }
   }
 
   async function flushSave() {
@@ -196,7 +181,7 @@
       $("saveStatus").textContent = `Saved ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
       renderHabits();
       renderStats();
-      $("streakBadge").textContent = `\u26A1 ${state.recent.streak}d streak`;
+      $("streakBadge").textContent = `${state.recent.streak}d streak`;
     } catch (e) {
       $("saveStatus").textContent = "Save failed";
       showToast(e.message, true);
@@ -204,32 +189,23 @@
   }
 
   function renderAll() {
-    renderHero();
+    if (!state.day) return;
+    renderFocus();
     renderSleep();
-    renderCategorySelects();
+    renderCategoryPicker();
     renderHabits();
     renderTasks();
     renderJournal();
     renderDebrief();
     renderStats();
-    $("streakBadge").textContent = `\u26A1 ${state.recent?.streak || 0}d streak`;
+    $("streakBadge").textContent = `${state.recent?.streak || 0}d streak`;
   }
 
-  function renderReadiness() {
-    const score = computeReadiness();
-    $("readinessScore").textContent = String(score);
-    const circ = 226.2;
-    const arc = $("readinessArc");
-    arc.style.strokeDashoffset = String(circ - (circ * score) / 100);
-    arc.style.stroke = score >= 75 ? "var(--web-cyan)" : score >= 45 ? "var(--gold-accent)" : "var(--spider-red)";
-  }
-
-  function renderHero() {
+  function renderFocus() {
     $("topPriorityInput").value = state.day.top_priority || "";
-    document.querySelectorAll(".m-pill").forEach((btn) => {
+    document.querySelectorAll("#moodPills .chip-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.mood === (state.day.mood || ""));
     });
-    renderReadiness();
   }
 
   function renderSleep() {
@@ -238,21 +214,20 @@
     $("waketimeInput").value = s.waketime || "";
     $("sleepHoursInput").value = s.hours ?? "";
     $("sleepHoursBadge").textContent = s.hours != null ? `${s.hours} hrs` : "-- hrs";
-    document.querySelectorAll(".q-pill").forEach((btn) => {
+    document.querySelectorAll("#qualityPills .q-dot").forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.q) === Number(s.quality || 3));
     });
   }
 
-  function renderCategorySelects() {
-    const fill = (sel, allowCustom) => {
-      const prev = sel.value || state.categories[0];
-      sel.innerHTML =
-        state.categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("") +
-        (allowCustom ? `<option value="__custom__">+ Custom...</option>` : "");
-      if (state.categories.includes(prev)) sel.value = prev;
-    };
-    fill($("newTaskCategory"), true);
-    fill($("newHabitCategory"), false);
+  function renderCategoryPicker() {
+    $("taskCategoryPicker").innerHTML =
+      state.categories
+        .map(
+          (c) =>
+            `<button type="button" class="cat-pill ${c === state.selectedCategory ? "active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+        )
+        .join("") +
+      `<button type="button" class="cat-pill" data-cat="__custom__">+ New</button>`;
   }
 
   function renderHabits() {
@@ -263,7 +238,7 @@
 
     const grid = $("habitsGrid");
     if (!state.habits.length) {
-      grid.innerHTML = `<p class="muted" style="margin:4px 0;">No recurring rituals yet. Add one below.</p>`;
+      grid.innerHTML = `<p class="muted" style="margin:4px 0;">No daily habits yet.</p>`;
       return;
     }
 
@@ -274,12 +249,9 @@
         return `
         <div class="habit-tile ${isDone ? "done" : ""}" data-hid="${escapeHtml(h.id)}">
           <span class="habit-box">${isDone ? "\u2713" : ""}</span>
-          <div class="habit-info">
-            <div class="habit-name">${escapeHtml(h.name)}</div>
-            <div class="habit-meta">${escapeHtml(h.category)}</div>
-          </div>
-          <span class="habit-streak" title="Consecutive days">\uD83D\uDD25 ${st}d</span>
-          <button type="button" class="habit-del" title="Remove recurring ritual" aria-label="Remove ritual">&times;</button>
+          <span class="habit-name">${escapeHtml(h.name)}</span>
+          <span class="habit-streak">${st}d</span>
+          <button type="button" class="habit-del" title="Remove habit" aria-label="Remove habit">&times;</button>
         </div>`;
       })
       .join("");
@@ -290,36 +262,35 @@
     const done = tasks.filter((t) => t.done).length;
     const total = tasks.length;
     const pct = total ? Math.round((done / total) * 100) : 0;
-    $("taskCounter").textContent = `${done} / ${total} done (${pct}%)`;
+    $("taskCounter").textContent = `${done} / ${total}`;
     $("taskProgressBar").style.width = `${pct}%`;
 
     const catsInDay = ["All", ...new Set(tasks.map((t) => t.category))];
     if (!catsInDay.includes(state.activeCategoryFilter)) state.activeCategoryFilter = "All";
 
-    $("categoryFilters").innerHTML = catsInDay
-      .map((cat) => {
-        const count = cat === "All" ? total : tasks.filter((t) => t.category === cat).length;
-        const active = cat === state.activeCategoryFilter ? "active" : "";
-        return `<button type="button" class="cat-chip ${active}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)} (${count})</button>`;
-      })
-      .join("");
+    $("categoryFilters").innerHTML = total
+      ? catsInDay
+          .map((cat) => {
+            const count = cat === "All" ? total : tasks.filter((t) => t.category === cat).length;
+            const active = cat === state.activeCategoryFilter ? "active" : "";
+            return `<button type="button" class="filter-chip ${active}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)} (${count})</button>`;
+          })
+          .join("")
+      : "";
 
     const visible =
       state.activeCategoryFilter === "All"
         ? tasks
         : tasks.filter((t) => t.category === state.activeCategoryFilter);
 
-    // Sort: incomplete high priority first, then incomplete normal, then done
     const sorted = [...visible].sort((a, b) => {
       if (a.done !== b.done) return a.done ? 1 : -1;
-      const pa = a.priority === "high" ? 0 : 1;
-      const pb = b.priority === "high" ? 0 : 1;
-      return pa - pb;
+      return (a.priority === "high" ? 0 : 1) - (b.priority === "high" ? 0 : 1);
     });
 
     const list = $("taskList");
     if (!sorted.length) {
-      list.innerHTML = `<li class="muted" style="padding:10px 4px;">No missions logged yet for this day.</li>`;
+      list.innerHTML = `<li class="muted" style="padding:8px 2px;">No plans yet for today.</li>`;
       return;
     }
 
@@ -327,11 +298,10 @@
       .map(
         (t) => `
       <li class="task-item ${t.done ? "done" : ""} ${t.priority === "high" ? "prio-high" : ""}" data-id="${escapeHtml(t.id)}">
-        <input type="checkbox" class="task-check" ${t.done ? "checked" : ""} aria-label="Toggle task" />
+        <input type="checkbox" class="task-check" ${t.done ? "checked" : ""} aria-label="Toggle plan" />
         <span class="task-text">${escapeHtml(t.text)}</span>
-        ${t.priority === "high" ? `<span class="task-prio">HIGH</span>` : ""}
         <span class="task-cat">${escapeHtml(t.category)}</span>
-        <button type="button" class="task-del" title="Delete mission" aria-label="Delete mission">&times;</button>
+        <button type="button" class="task-del" title="Delete plan" aria-label="Delete plan">&times;</button>
       </li>`
       )
       .join("");
@@ -348,9 +318,9 @@
     const ts = $("debriefTimestamp");
     if (state.day.ai_debrief && state.day.ai_debrief.trim()) {
       box.innerHTML = renderMarkdown(state.day.ai_debrief);
-      ts.textContent = state.day.ai_updated_at ? `Updated ${state.day.ai_updated_at}` : "Analyzed";
+      ts.textContent = state.day.ai_updated_at || "Analyzed";
     } else {
-      box.innerHTML = `<p class="muted">Log your sleep, rituals, missions, and field notes—then press <strong>SEND TO LLM</strong>. Karen will analyze your day and update your long-term Behavioral Study.</p>`;
+      box.innerHTML = `<p class="muted">Log your day and press <strong>Send to LLM</strong> to get your debrief and update your behavioral study.</p>`;
       ts.textContent = "Not analyzed yet";
     }
   }
@@ -362,7 +332,7 @@
 
   function renderProviderBadge() {
     const c = state.config;
-    $("providerIndicator").textContent = `LLM: ${c.provider.toUpperCase()} (${c.model || "default"})`;
+    $("providerIndicator").textContent = `${c.provider} · ${c.model || "default"}`;
   }
 
   function renderStats() {
@@ -409,7 +379,7 @@
         return `
         <div class="bar-col">
           <div class="bar-val">${s.tasks_done}/${s.tasks_total}</div>
-          <div class="bar-track"><div class="bar-fill cyan" style="height:${pct}%"></div></div>
+          <div class="bar-track"><div class="bar-fill blue" style="height:${pct}%"></div></div>
           <div class="bar-lbl">${escapeHtml(s.label)}</div>
         </div>`;
       })
@@ -422,24 +392,24 @@
             const pct = info.total ? Math.round((info.done / info.total) * 100) : 0;
             return `
           <div class="cat-stat-box">
-            <div class="cat-stat-top"><span>${escapeHtml(name)}</span><span>${info.done}/${info.total} (${pct}%)</span></div>
-            <div class="progress-track" style="margin:0;"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="cat-stat-top"><span>${escapeHtml(name)}</span><span>${info.done}/${info.total}</span></div>
+            <div class="progress-bar" style="margin:0;"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>`;
           })
           .join("")
-      : `<p class="muted">Complete categorized tasks over the week to see your balance here.</p>`;
+      : `<p class="muted">Complete categorized plans to see your weekly breakdown.</p>`;
   }
 
   async function triggerAnalyze() {
-    if (state.analyzing) return;
+    if (state.analyzing || !state.day) return;
     state.analyzing = true;
     const btns = [$("sendLlmHeaderBtn"), $("sendLlmCardBtn")];
     btns.forEach((b) => {
       b.disabled = true;
       b.classList.add("loading");
     });
-    $("sendLlmHeaderBtn").querySelector("span:last-child").textContent = "ANALYZING...";
-    $("sendLlmCardBtn").querySelector("span:last-child").textContent = "KAREN IS ANALYZING...";
+    $("sendLlmHeaderBtn").querySelector("span:last-child").textContent = "Analyzing...";
+    $("sendLlmCardBtn").querySelector("span:last-child").textContent = "Analyzing...";
 
     try {
       const data = await api("/api/analyze", {
@@ -452,7 +422,7 @@
       renderDebrief();
       renderProfile();
       renderStats();
-      showToast("Karen analyzed your day & updated your Behavioral Study!");
+      showToast("Debrief ready & Behavioral Study updated.");
     } catch (e) {
       showToast(`LLM Error: ${e.message}`, true);
     } finally {
@@ -461,45 +431,44 @@
         b.disabled = false;
         b.classList.remove("loading");
       });
-      $("sendLlmHeaderBtn").querySelector("span:last-child").textContent = "SEND TO LLM";
-      $("sendLlmCardBtn").querySelector("span:last-child").textContent = "ANALYZE DAY & UPDATE STUDY";
+      $("sendLlmHeaderBtn").querySelector("span:last-child").textContent = "Send to LLM";
+      $("sendLlmCardBtn").querySelector("span:last-child").textContent = "Analyze Day & Update Study";
     }
   }
 
-  function openSettings() {
-    const c = state.config;
-    $("cfgProvider").value = c.provider || "ollama";
-    $("cfgModel").value = c.model || "";
-    $("cfgApiKey").value = c.api_key || "";
-    $("cfgBaseUrl").value = c.base_url || "";
-    $("ollamaModelSelect").classList.add("hidden");
-    updateSettingsVisibility();
-    $("settingsModal").classList.remove("hidden");
-  }
-
-  function updateSettingsVisibility() {
-    const p = $("cfgProvider").value;
-    $("apiKeyField").classList.toggle("hidden", p === "ollama");
-    $("detectOllamaBtn").classList.toggle("hidden", p !== "ollama");
+  function updateProviderUI(provider) {
+    state.selectedProvider = provider;
+    document.querySelectorAll("#providerPills .chip-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.provider === provider);
+    });
+    $("apiKeyField").classList.toggle("hidden", provider === "ollama");
+    $("detectOllamaBtn").classList.toggle("hidden", provider !== "ollama");
     const defaults = {
       ollama: { model: "llama3.2", url: "http://127.0.0.1:11434" },
       gemini: { model: "gemini-2.5-flash", url: "" },
       openai: { model: "gpt-4o-mini", url: "https://api.openai.com/v1" },
       anthropic: { model: "claude-sonnet-4-20250514", url: "https://api.anthropic.com" },
     };
-    $("cfgModel").placeholder = defaults[p].model;
-    $("cfgBaseUrl").placeholder = defaults[p].url || "Optional";
+    $("cfgModel").placeholder = defaults[provider].model;
+    $("cfgBaseUrl").placeholder = defaults[provider].url || "Optional";
+  }
+
+  function openSettings() {
+    const c = state.config;
+    $("cfgModel").value = c.model || "";
+    $("cfgApiKey").value = c.api_key || "";
+    $("cfgBaseUrl").value = c.base_url || "";
+    $("ollamaModelPills").classList.add("hidden");
+    updateProviderUI(c.provider || "ollama");
+    $("settingsModal").classList.remove("hidden");
   }
 
   function bindEvents() {
-    // Theme toggle
     $("themeToggleBtn").addEventListener("click", () => {
-      const next = document.documentElement.dataset.theme === "tasm" ? "bnd" : "tasm";
-      applyTheme(next);
+      applyTheme(document.documentElement.dataset.theme === "tasm" ? "bnd" : "tasm");
     });
 
-    // Tabs
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    document.querySelectorAll(".seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
@@ -522,22 +491,25 @@
       loadDay(e.target.value);
     });
 
-    // Hero: Main Objective & Mood
+    // Main focus & mood
     $("topPriorityInput").addEventListener("input", (e) => {
+      if (!state.day) return;
       state.day.top_priority = e.target.value;
       scheduleSave();
     });
     $("moodPills").addEventListener("click", (e) => {
-      const btn = e.target.closest(".m-pill");
+      if (!state.day) return;
+      const btn = e.target.closest(".chip-btn");
       if (!btn) return;
       const chosen = btn.dataset.mood;
       state.day.mood = state.day.mood === chosen ? "" : chosen;
-      renderHero();
-      scheduleSave();
+      renderFocus();
+      scheduleSave(true);
     });
 
     // Sleep
     const onTimeChange = () => {
+      if (!state.day) return;
       state.day.sleep.bedtime = $("bedtimeInput").value;
       state.day.sleep.waketime = $("waketimeInput").value;
       const calc = computeHours(state.day.sleep.bedtime, state.day.sleep.waketime);
@@ -546,26 +518,137 @@
         $("sleepHoursInput").value = calc;
         $("sleepHoursBadge").textContent = `${calc} hrs`;
       }
-      scheduleSave();
+      scheduleSave(true);
     };
     $("bedtimeInput").addEventListener("change", onTimeChange);
     $("waketimeInput").addEventListener("change", onTimeChange);
     $("sleepHoursInput").addEventListener("input", (e) => {
+      if (!state.day) return;
       const val = e.target.value === "" ? null : Number(e.target.value);
       state.day.sleep.hours = Number.isFinite(val) ? val : null;
       $("sleepHoursBadge").textContent = state.day.sleep.hours != null ? `${state.day.sleep.hours} hrs` : "-- hrs";
       scheduleSave();
     });
     $("qualityPills").addEventListener("click", (e) => {
-      const btn = e.target.closest(".q-pill");
+      if (!state.day) return;
+      const btn = e.target.closest(".q-dot");
       if (!btn) return;
       state.day.sleep.quality = Number(btn.dataset.q);
       renderSleep();
-      scheduleSave();
+      scheduleSave(true);
     });
 
-    // Core Rituals (Recurring Habits)
+    // Category pill picker + inline custom category
+    $("taskCategoryPicker").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-pill");
+      if (!btn) return;
+      if (btn.dataset.cat === "__custom__") {
+        $("customCatRow").classList.remove("hidden");
+        $("customCatInput").focus();
+        return;
+      }
+      state.selectedCategory = btn.dataset.cat;
+      renderCategoryPicker();
+    });
+
+    const addCustomCategory = () => {
+      const name = $("customCatInput").value.trim();
+      if (name) {
+        if (!state.categories.includes(name)) state.categories.push(name);
+        state.selectedCategory = name;
+        renderCategoryPicker();
+      }
+      $("customCatInput").value = "";
+      $("customCatRow").classList.add("hidden");
+    };
+    $("confirmCustomCatBtn").addEventListener("click", addCustomCategory);
+    $("customCatInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addCustomCategory();
+      }
+    });
+    $("cancelCustomCatBtn").addEventListener("click", () => {
+      $("customCatInput").value = "";
+      $("customCatRow").classList.add("hidden");
+    });
+
+    // Priority toggle star
+    $("newTaskPriorityBtn").addEventListener("click", () => {
+      const btn = $("newTaskPriorityBtn");
+      const isHigh = btn.dataset.prio === "high";
+      btn.dataset.prio = isHigh ? "normal" : "high";
+      btn.textContent = isHigh ? "\u2606" : "\u2605";
+      btn.classList.toggle("high", !isHigh);
+    });
+
+    // Add plan
+    $("addTaskForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!state.day) return;
+      const text = $("newTaskInput").value.trim();
+      if (!text) return;
+      const priority = $("newTaskPriorityBtn").dataset.prio || "normal";
+      state.day.tasks.push({
+        id: Math.random().toString(36).slice(2, 10),
+        text,
+        category: state.selectedCategory || "Personal",
+        priority,
+        done: false,
+      });
+      $("newTaskInput").value = "";
+      renderTasks();
+      scheduleSave(true);
+    });
+
+    // Carry-over yesterday
+    $("carryOverBtn").addEventListener("click", async () => {
+      await flushSave();
+      try {
+        const res = await api("/api/carry-over", {
+          method: "POST",
+          body: JSON.stringify({ date: state.date }),
+        });
+        state.day = res.day;
+        state.recent = res.recent;
+        renderTasks();
+        showToast(res.added ? `Carried over ${res.added} plan(s) from yesterday.` : "No unfinished plans from yesterday.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    // Filter plans
+    $("categoryFilters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-chip");
+      if (!btn) return;
+      state.activeCategoryFilter = btn.dataset.cat;
+      renderTasks();
+    });
+
+    // Toggle / delete plan
+    $("taskList").addEventListener("click", (e) => {
+      if (!state.day) return;
+      const li = e.target.closest(".task-item");
+      if (!li) return;
+      const id = li.dataset.id;
+      if (e.target.classList.contains("task-del")) {
+        state.day.tasks = state.day.tasks.filter((t) => t.id !== id);
+        renderTasks();
+        scheduleSave(true);
+      } else if (e.target.classList.contains("task-check")) {
+        const task = state.day.tasks.find((t) => t.id === id);
+        if (task) {
+          task.done = e.target.checked;
+          renderTasks();
+          scheduleSave(true);
+        }
+      }
+    });
+
+    // Habits
     $("habitsGrid").addEventListener("click", async (e) => {
+      if (!state.day) return;
       const tile = e.target.closest(".habit-tile");
       if (!tile) return;
       const hid = tile.dataset.hid;
@@ -579,7 +662,6 @@
           state.habits = res.habits;
           state.recent = res.recent;
           renderHabits();
-          renderReadiness();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -590,15 +672,14 @@
       else cur.add(hid);
       state.day.habits_done = [...cur];
       renderHabits();
-      scheduleSave();
+      scheduleSave(true);
     });
 
     $("addHabitForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = $("newHabitInput").value.trim();
       if (!name) return;
-      const category = $("newHabitCategory").value || "Health";
-      const next = [...state.habits, { id: Math.random().toString(36).slice(2, 10), name, category }];
+      const next = [...state.habits, { id: Math.random().toString(36).slice(2, 10), name, category: "Health" }];
       try {
         const res = await api("/api/habits", {
           method: "POST",
@@ -608,107 +689,21 @@
         state.recent = res.recent;
         $("newHabitInput").value = "";
         renderHabits();
-        renderReadiness();
-        showToast("Recurring ritual added.");
+        showToast("Daily habit added.");
       } catch (err) {
         showToast(err.message, true);
-      }
-    });
-
-    // Carry-over unfinished tasks from yesterday
-    $("carryOverBtn").addEventListener("click", async () => {
-      await flushSave();
-      try {
-        const res = await api("/api/carry-over", {
-          method: "POST",
-          body: JSON.stringify({ date: state.date }),
-        });
-        state.day = res.day;
-        state.recent = res.recent;
-        renderTasks();
-        renderReadiness();
-        showToast(res.added ? `Carried over ${res.added} unfinished mission(s) from yesterday.` : "No unfinished missions to carry over from yesterday.");
-      } catch (err) {
-        showToast(err.message, true);
-      }
-    });
-
-    // Priority toggle for new task
-    $("newTaskPriorityBtn").addEventListener("click", () => {
-      const btn = $("newTaskPriorityBtn");
-      const isHigh = btn.dataset.prio === "high";
-      btn.dataset.prio = isHigh ? "normal" : "high";
-      btn.textContent = isHigh ? "NORM" : "HIGH";
-      btn.classList.toggle("high", !isHigh);
-    });
-
-    // Category custom option
-    $("newTaskCategory").addEventListener("change", (e) => {
-      if (e.target.value !== "__custom__") return;
-      const custom = window.prompt("New category name:")?.trim();
-      if (custom) {
-        if (!state.categories.includes(custom)) state.categories.push(custom);
-        renderCategorySelects();
-        $("newTaskCategory").value = custom;
-      } else {
-        $("newTaskCategory").value = state.categories[0];
-      }
-    });
-
-    // Add task
-    $("addTaskForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const text = $("newTaskInput").value.trim();
-      if (!text) return;
-      const category = $("newTaskCategory").value || "Personal";
-      const priority = $("newTaskPriorityBtn").dataset.prio || "normal";
-      state.day.tasks.push({
-        id: Math.random().toString(36).slice(2, 10),
-        text,
-        category,
-        priority,
-        done: false,
-      });
-      $("newTaskInput").value = "";
-      renderTasks();
-      scheduleSave();
-    });
-
-    // Filter tasks
-    $("categoryFilters").addEventListener("click", (e) => {
-      const btn = e.target.closest(".cat-chip");
-      if (!btn) return;
-      state.activeCategoryFilter = btn.dataset.cat;
-      renderTasks();
-    });
-
-    // Toggle / delete task
-    $("taskList").addEventListener("click", (e) => {
-      const li = e.target.closest(".task-item");
-      if (!li) return;
-      const id = li.dataset.id;
-      if (e.target.classList.contains("task-del")) {
-        state.day.tasks = state.day.tasks.filter((t) => t.id !== id);
-        renderTasks();
-        scheduleSave();
-      } else if (e.target.classList.contains("task-check")) {
-        const task = state.day.tasks.find((t) => t.id === id);
-        if (task) {
-          task.done = e.target.checked;
-          renderTasks();
-          scheduleSave();
-        }
       }
     });
 
     // Journal
     $("journalInput").addEventListener("input", (e) => {
+      if (!state.day) return;
       state.day.journal = e.target.value;
       $("journalCount").textContent = `${e.target.value.length} chars`;
       scheduleSave();
     });
 
-    // Heatmap click -> jump to date
+    // Heatmap click -> open day
     $("patrolHeatmap").addEventListener("click", async (e) => {
       const cell = e.target.closest(".hm-cell");
       if (!cell) return;
@@ -721,27 +716,26 @@
     $("sendLlmHeaderBtn").addEventListener("click", triggerAnalyze);
     $("sendLlmCardBtn").addEventListener("click", triggerAnalyze);
 
-    // Profile editor
+    // Profile edit
     $("toggleEditProfileBtn").addEventListener("click", () => {
       const editing = !$("profileEditor").classList.contains("hidden");
       $("profileEditor").classList.toggle("hidden", editing);
       $("profileRendered").classList.toggle("hidden", !editing);
       $("saveProfileBtn").classList.toggle("hidden", editing);
-      $("toggleEditProfileBtn").textContent = editing ? "EDIT MARKDOWN" : "PREVIEW";
+      $("toggleEditProfileBtn").textContent = editing ? "Edit" : "Preview";
     });
     $("saveProfileBtn").addEventListener("click", async () => {
       try {
-        const content = $("profileEditor").value;
         const data = await api("/api/profile", {
           method: "POST",
-          body: JSON.stringify({ profile: content }),
+          body: JSON.stringify({ profile: $("profileEditor").value }),
         });
         state.profile = data.profile;
         renderProfile();
         $("profileEditor").classList.add("hidden");
         $("profileRendered").classList.remove("hidden");
         $("saveProfileBtn").classList.add("hidden");
-        $("toggleEditProfileBtn").textContent = "EDIT MARKDOWN";
+        $("toggleEditProfileBtn").textContent = "Edit";
         showToast("Behavioral Study saved.");
       } catch (e) {
         showToast(e.message, true);
@@ -752,7 +746,10 @@
     $("settingsBtn").addEventListener("click", openSettings);
     $("closeSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
     $("cancelSettingsBtn").addEventListener("click", () => $("settingsModal").classList.add("hidden"));
-    $("cfgProvider").addEventListener("change", updateSettingsVisibility);
+    $("providerPills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip-btn");
+      if (btn) updateProviderUI(btn.dataset.provider);
+    });
 
     $("detectOllamaBtn").addEventListener("click", async () => {
       const base = $("cfgBaseUrl").value.trim() || "http://127.0.0.1:11434";
@@ -763,21 +760,24 @@
           return;
         }
         if (!data.models.length) {
-          showToast("Ollama is running, but no models found. Run `ollama pull llama3.2`.", true);
+          showToast("No Ollama models found. Run `ollama pull llama3.2`.", true);
           return;
         }
-        const sel = $("ollamaModelSelect");
-        sel.innerHTML = data.models.map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-        sel.classList.remove("hidden");
+        const wrap = $("ollamaModelPills");
+        wrap.innerHTML = data.models
+          .map((m) => `<button type="button" class="cat-pill" data-model="${escapeHtml(m)}">${escapeHtml(m)}</button>`)
+          .join("");
+        wrap.classList.remove("hidden");
         $("cfgModel").value = data.models[0];
-        showToast(`Found ${data.models.length} local Ollama model(s).`);
+        showToast(`Found ${data.models.length} local model(s).`);
       } catch (e) {
         showToast(e.message, true);
       }
     });
 
-    $("ollamaModelSelect").addEventListener("change", (e) => {
-      $("cfgModel").value = e.target.value;
+    $("ollamaModelPills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".cat-pill");
+      if (btn) $("cfgModel").value = btn.dataset.model;
     });
 
     $("settingsForm").addEventListener("submit", async (e) => {
@@ -786,7 +786,7 @@
         const saved = await api("/api/config", {
           method: "POST",
           body: JSON.stringify({
-            provider: $("cfgProvider").value,
+            provider: state.selectedProvider,
             model: $("cfgModel").value.trim(),
             api_key: $("cfgApiKey").value.trim(),
             base_url: $("cfgBaseUrl").value.trim(),
@@ -795,7 +795,7 @@
         state.config = saved;
         renderProviderBadge();
         $("settingsModal").classList.add("hidden");
-        showToast("LLM settings saved.");
+        showToast("Settings saved.");
       } catch (e) {
         showToast(e.message, true);
       }

@@ -60,6 +60,12 @@ class SpiderLogTests(unittest.TestCase):
         try:
             base = f"http://127.0.0.1:{port}"
 
+            # Root HTML injects session token without clobbering window.__SESSION_TOKEN__
+            with urllib.request.urlopen(f"{base}/") as resp:
+                html = resp.read().decode("utf-8")
+            self.assertIn(f'window.__SESSION_TOKEN__ = "{token}";', html)
+            self.assertNotIn("<select", html)
+
             # Missing token -> 403
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 urllib.request.urlopen(f"{base}/api/profile")
